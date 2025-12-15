@@ -1,0 +1,39 @@
+
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Build argument to choose which requirements file to install.
+# Default is the lightweight PoC requirements to speed up local iteration.
+ARG REQUIREMENTS_FILE=prd/requirements-poc.txt
+
+# System dependencies for WeasyPrint (cairo/pango) and other libraries
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       build-essential \
+       pkg-config \
+       wget \
+       ca-certificates \
+       libcairo2 \
+       libpango-1.0-0 \
+       libpangocairo-1.0-0 \
+       libgdk-pixbuf-2.0-0 \
+       shared-mime-info \
+       fontconfig \
+    && rm -rf /var/lib/apt/lists/*
+
+# copy only requirements first for better caching
+COPY ${REQUIREMENTS_FILE} /app/requirements.txt
+RUN python -m pip install --upgrade pip setuptools wheel
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+# copy project files
+COPY . /app
+
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONPATH=/app/src:$PYTHONPATH
+
+# Default command - expects the FastAPI app to be available at
+# `doc_handler.api.main:app`. Adjust as you implement the code.
+CMD ["uvicorn", "doc_handler.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

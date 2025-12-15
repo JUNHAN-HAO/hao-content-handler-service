@@ -1,0 +1,8 @@
+# Lightweight requirements for PoC (fast local builds)
+fastapi==0.95.2
+uvicorn[standard]==0.22.0
+Jinja2==3.1.2
+pydantic==1.10.9
+python-multipart==0.0.6
+
+# Note: For full feature set (WeasyPrint, pikepdf, etc.) use prd/requirements.txt
