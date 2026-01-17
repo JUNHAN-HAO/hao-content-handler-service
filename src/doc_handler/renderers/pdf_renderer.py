@@ -146,41 +146,205 @@ class PdfRenderer(BaseRenderer):
     def render(self, template: str, data: Dict[str, Any]) -> bytes:
         """
         Render Jinja2 template to PDF format.
-        
+
         Args:
             template: Jinja2 template string (preferably HTML)
             data: Variables to substitute
-            
+
         Returns:
             PDF content as bytes
-            
+
         Raises:
             TemplateRenderError: If rendering fails
         """
         try:
-            # Step 1: Render Jinja2 template
-            jinja_template = Template(template)
+            # Step 1: Render Jinja2 template with proper encoding
+            jinja_template = Template(template, autoescape=False)
             html_content = jinja_template.render(**data)
-            
-            # Step 2: Wrap with CSS and complete HTML structure
-            full_html = f"""
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <meta charset="UTF-8">
-                {self.DEFAULT_CSS}
-            </head>
-            <body>
-                {html_content}
-            </body>
-            </html>
-            """
-            
-            # Step 3: Convert HTML to PDF using WeasyPrint
-            html = HTML(string=full_html)
-            pdf_bytes = html.write_pdf()
-            return pdf_bytes
-            
+
+            # Ensure the content is properly encoded as UTF-8
+            if isinstance(html_content, str):
+                # Force UTF-8 encoding and decoding to handle any encoding issues
+                html_content = html_content.encode('utf-8').decode('utf-8')
+
+            # Step 2: Check if HTML already has <html> and <head> tags
+            html_content_lower = html_content.strip().lower()
+            has_html_tag = html_content_lower.startswith('<html')
+            has_head_tag = '<head' in html_content_lower
+
+            if has_html_tag and has_head_tag:
+                # Template already has complete HTML structure
+                # Just ensure charset is set for PDF compatibility
+                if '<meta charset' not in html_content_lower:
+                    # Add charset meta tag if missing
+                    html_content = html_content.replace('<head>', '<head>\n    <meta charset="UTF-8">\n    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">', 1)
+                full_html = html_content
+            else:
+                # Template needs complete HTML structure
+                # Use enhanced CSS with better Chinese font support
+                enhanced_css = """
+    <style>
+        /* Chinese font support */
+        @font-face {
+            font-family: 'Noto Sans CJK SC';
+            src: local('Noto Sans CJK SC Regular');
+        }
+        @font-face {
+            font-family: 'Microsoft YaHei';
+            src: local('Microsoft YaHei');
+        }
+        @font-face {
+            font-family: 'SimSun';
+            src: local('SimSun');
+        }
+        @font-face {
+            font-family: 'Arial Unicode MS';
+            src: local('Arial Unicode MS');
+        }
+        @font-face {
+            font-family: 'PingFang SC';
+            src: local('PingFang SC Regular');
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', 'SimSun', 'Arial Unicode MS', 'DejaVu Sans', Arial, sans-serif;
+            font-size: 12pt;
+            line-height: 1.6;
+            margin: 2cm;
+            color: #000;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-weight: bold;
+            color: #000;
+            margin: 0.5em 0;
+            line-height: 1.2;
+        }
+
+        h1 { font-size: 24pt; }
+        h2 { font-size: 18pt; }
+        h3 { font-size: 14pt; }
+        h4 { font-size: 12pt; }
+
+        p {
+            margin: 0.3em 0;
+            color: #000;
+            orphans: 3;
+            widows: 3;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 0.5em 0;
+            font-size: 10pt;
+        }
+
+        th, td {
+            border: 1px solid #666;
+            padding: 0.3em;
+            text-align: left;
+            color: #000;
+            vertical-align: top;
+        }
+
+        th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+            color: #000;
+        }
+
+        /* Ensure all text elements support Chinese */
+        div, span, strong, b, em, i, u {
+            color: #000;
+        }
+
+        /* Code and pre elements */
+        code, pre {
+            font-family: 'Courier New', 'DejaVu Sans Mono', monospace;
+            background-color: #f8f8f8;
+            color: #000;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            margin: 0.5em 0;
+            padding: 0.5em;
+            border: 1px solid #ddd;
+            overflow-x: auto;
+        }
+    </style>
+    """
+
+                full_html = f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    {enhanced_css}
+</head>
+<body>
+    {html_content}
+</body>
+</html>"""
+
+            # Step 3: Convert HTML to PDF using WeasyPrint with enhanced settings
+            try:
+                # Create HTML object with explicit UTF-8 encoding and additional options
+                from weasyprint.text.fonts import FontConfiguration
+                font_config = FontConfiguration()
+
+                # Create HTML object with font configuration
+                html = HTML(string=full_html, encoding='utf-8')
+                pdf_bytes = html.write_pdf(font_config=font_config)
+
+                return pdf_bytes
+
+            except Exception as pdf_error:
+                logger.warning(f"PDF generation failed with enhanced HTML: {pdf_error}")
+
+                # If enhanced PDF generation fails, try with minimal approach
+                try:
+                    minimal_html = f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>Document</title>
+    <style>
+        body {{
+            font-family: 'DejaVu Sans', 'Arial Unicode MS', Arial, sans-serif;
+            font-size: 12pt;
+            line-height: 1.5;
+            margin: 2cm;
+            color: #000;
+        }}
+        * {{ color: #000; }}
+    </style>
+</head>
+<body>
+    <div style="font-family: 'DejaVu Sans', monospace; white-space: pre-wrap;">
+        {html_content}
+    </div>
+</body>
+</html>"""
+
+                    html = HTML(string=minimal_html, encoding='utf-8')
+                    pdf_bytes = html.write_pdf()
+                    return pdf_bytes
+
+                except Exception as minimal_error:
+                    logger.error(f"Minimal PDF generation also failed: {minimal_error}")
+                    raise TemplateRenderError(f"PDF render error: Both enhanced and minimal approaches failed. Enhanced: {pdf_error}, Minimal: {minimal_error}")
+
         except Exception as e:
             raise TemplateRenderError(f"PDF render error: {str(e)}")
 

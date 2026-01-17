@@ -20,7 +20,16 @@ RUN apt-get update \
        libgdk-pixbuf-2.0-0 \
        shared-mime-info \
        fontconfig \
-    && rm -rf /var/lib/apt/lists/*
+       fonts-wqy-zenhei \
+       fonts-wqy-microhei \
+       fonts-arphic-ukai \
+       fonts-arphic-uming \
+       fonts-noto-cjk \
+       fonts-noto-cjk-extra \
+       fonts-dejavu \
+       fonts-liberation \
+    && rm -rf /var/lib/apt/lists/* \
+    && fc-cache -fv
 
 # copy only requirements first for better caching
 COPY ${REQUIREMENTS_FILE} /app/requirements.txt

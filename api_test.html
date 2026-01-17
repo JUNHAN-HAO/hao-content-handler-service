@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:8000">
+    <title>Hao Content Handler - API 测试工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.8em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header .subtitle {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+
+        .status-online {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+        }
+
+        .status-offline {
+            background: linear-gradient(135deg, #e53e3e, #c53030);
+            color: white;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .form-group textarea,
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .form-group textarea:focus,
+        .form-group select:focus,
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .api-endpoints {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .endpoint-btn {
+            padding: 10px 15px;
+            background: #f8f9fa;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            text-align: left;
+            transition: all 0.3s ease;
+        }
+
+        .endpoint-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .endpoint-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .endpoint-method {
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .response-panel {
+            position: relative;
+        }
+
+        .response-display {
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            min-height: 400px;
+            background: white;
+            position: relative;
+        }
+
+        .response-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #999;
+            font-size: 1.1em;
+        }
+
+        .response-content {
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .response-header {
+            background: #f8f9fa;
+            padding: 10px 20px;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .response-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .response-actions {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .copy-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .copy-btn:hover {
+            background: #5a67d8;
+            transform: translateY(-1px);
+        }
+
+        .clear-btn {
+            background: #e53e3e;
+            color: white;
+        }
+
+        .clear-btn:hover {
+            background: #c53030;
+            transform: translateY(-1px);
+        }
+
+        .format-btn {
+            background: #48bb78;
+            color: white;
+        }
+
+        .format-btn:hover {
+            background: #38a169;
+            transform: translateY(-1px);
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 15px;
+            color: #666;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #e53e3e;
+        }
+
+        .success-message {
+            background: #c6f6d5;
+            color: #22543d;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #48bb78;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255, 255, 255, 0.8);
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+        }
+
+        .footer a {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            margin: 0 15px;
+        }
+
+        .footer a:hover {
+            color: white;
+        }
+
+        .api-info {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .api-info h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .info-item {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+
+        .method-get { color: #48bb78; }
+        .method-post { color: #667eea; }
+        .method-put { color: #f6ad55; }
+        .method-delete { color: #e53e3e; }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .panel {
+                padding: 20px;
+            }
+
+            .api-endpoints {
+                grid-template-columns: 1fr;
+            }
+
+            .response-actions {
+                flex-direction: column;
+            }
+
+            .action-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 API 测试工具</h1>
+            <div class="subtitle">实时测试 Hao Content Handler Service API 接口</div>
+            <div class="status-indicator" id="statusIndicator">
+                <div class="spinner"></div>
+                <span>检查服务状态...</span>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="panel">
+                <h2>🔐 用户认证</h2>
+
+                <div id="authMessage"></div>
+
+                <div id="authPanel">
+                    <div class="form-group">
+                        <label for="authEmail">邮箱</label>
+                        <input type="email" id="authEmail" placeholder="your@email.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="authPassword">密码</label>
+                        <input type="password" id="authPassword" placeholder="密码">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="authFullName">姓名 (注册时填写)</label>
+                        <input type="text" id="authFullName" placeholder="全名">
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 20px;">
+                        <button class="send-btn" id="loginBtn" style="flex: 1;">登录</button>
+                        <button class="send-btn" id="registerBtn" style="flex: 1; background: linear-gradient(135deg, #48bb78, #38a169);">注册</button>
+                    </div>
+
+                    <div style="margin-top: 15px; text-align: center;">
+                        <div style="font-size: 0.8em; color: #666; margin-bottom: 10px;">
+                            默认账号: demo@example.com / demo123
+                        </div>
+                        <button class="action-btn clear-btn" id="defaultLoginBtn" onclick="loginWithDefaultAccount()" style="background: linear-gradient(135deg, #f6ad55, #ed8936); color: white;">
+                            🚀 使用默认账号登录
+                        </button>
+                    </div>
+
+                    <div style="margin-top: 15px; text-align: center;">
+                        <button class="action-btn clear-btn" id="logoutBtn" style="display: none;" onclick="logout()">退出登录</button>
+                    </div>
+                </div>
+
+                <div id="authStatus" style="display: none; margin-top: 15px; padding: 10px; background: #c6f6d5; border-radius: 8px; color: #22543d;">
+                    ✅ 已登录 - API请求将自动包含认证令牌
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>📡 API 请求配置</h2>
+
+                <div class="form-group">
+                    <label for="apiEndpoint">API 端点</label>
+                    <select id="apiEndpoint">
+                        <option value="http://localhost:8000/v1/monitoring/health">GET /v1/monitoring/health - 服务健康检查</option>
+                        <option value="http://localhost:8000/v1/render">POST /v1/render - 单文档渲染</option>
+                        <option value="http://localhost:8000/v1/render-batch">POST /v1/render-batch - 批处理渲染</option>
+                        <option value="http://localhost:8000/v1/render-batch/active">GET /v1/render-batch/active - 活动批处理</option>
+                        <option value="http://localhost:8000/v1/render-batch/completed">GET /v1/render-batch/completed - 完成批处理</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="requestBody">请求体 (JSON)</label>
+                    <textarea id="requestBody" placeholder='{
+  "template": "<h1>{{title}}</h1><p>{{content}}</p>",
+  "data": {
+    "title": "测试文档",
+    "content": "这是通过API测试生成的文档"
+  },
+  "format": "html"
+}'></textarea>
+                </div>
+
+                <div class="api-info">
+                    <h3>📚 常用测试用例</h3>
+                    <div class="api-endpoints">
+                        <button class="endpoint-btn" onclick="loadTestCase('single-html')">
+                            <span class="endpoint-method method-post">POST</span>
+                            单文档 HTML
+                        </button>
+                        <button class="endpoint-btn" onclick="loadTestCase('single-pdf')">
+                            <span class="endpoint-method method-post">POST</span>
+                            单文档 PDF
+                        </button>
+                        <button class="endpoint-btn" onclick="loadTestCase('batch-render')">
+                            <span class="endpoint-method method-post">POST</span>
+                            批处理渲染
+                        </button>
+                        <button class="endpoint-btn" onclick="loadTestCase('health-check')">
+                            <span class="endpoint-method method-get">GET</span>
+                            健康检查
+                        </button>
+                        <button class="endpoint-btn" onclick="loadTestCase('active-batches')">
+                            <span class="endpoint-method method-get">GET</span>
+                            活动批处理
+                        </button>
+                    </div>
+                </div>
+
+                <button class="send-btn" id="sendBtn">
+                    🚀 发送请求
+                </button>
+            </div>
+
+            <div class="panel response-panel">
+                <h2>📋 响应结果</h2>
+
+                <div id="message"></div>
+
+                <div class="response-display">
+                    <div class="response-placeholder" id="placeholder">
+                        <div>🎯 API 响应将在这里显示</div>
+                        <div style="font-size: 0.9em; margin-top: 10px; color: #888;">
+                            请在左侧配置请求参数，然后点击发送按钮
+                        </div>
+                    </div>
+                    <div class="response-content" id="responseContent" style="display: none;">
+                        <div class="response-header">响应结果</div>
+                        <div class="response-meta">
+                            <span id="responseTime">-</span>
+                            <span id="responseStatus">-</span>
+                        </div>
+                        <pre id="responseBody" style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 0; overflow-x: auto; white-space: pre-wrap; word-wrap: break-word;"></pre>
+                    </div>
+                </div>
+
+                <div class="response-actions" id="responseActions" style="display: none;">
+                    <button class="action-btn copy-btn" onclick="copyResponse()">
+                        📋 复制响应
+                    </button>
+                    <button class="action-btn format-btn" onclick="formatResponse()">
+                        🎨 格式化JSON
+                    </button>
+                    <button class="action-btn clear-btn" onclick="clearResponse()">
+                        🗑️ 清空结果
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div>
+                <a href="index.html">🏠 主页</a> |
+                <a href="demo_page.html">📖 功能演示</a> |
+                <a href="document_generator.html">🚀 文档生成器</a> |
+                <a href="test_demo.html">🧪 系统测试</a>
+            </div>
+            <div style="margin-top: 15px; font-size: 0.9em;">
+                Hao Content Handler Service © 2026 | API 测试工具
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentEndpoint = 'http://localhost:8000/v1/render';
+        let isServiceOnline = false;
+
+        // 测试用例
+        const testCases = {
+            'single-html': {
+                endpoint: 'http://localhost:8000/v1/render',
+                body: `{
+  "template": "<!DOCTYPE html><html><head><title>{{title}}</title></head><body><h1>{{title}}</h1><p>{{content}}</p><p>生成时间: {{timestamp}}</p></body></html>",
+  "data": {
+    "title": "API 测试文档",
+    "content": "这是通过API测试工具生成的HTML文档",
+    "timestamp": "${new Date().toLocaleString('zh-CN')}"
+  },
+  "format": "html"
+}`
+            },
+            'single-pdf': {
+                endpoint: 'http://localhost:8000/v1/render',
+                body: `{
+  "template": "<!DOCTYPE html><html><head><style>body{font-family:Arial;margin:40px}h1{color:#333;border-bottom:2px solid #667eea;padding-bottom:10px}</style></head><body><h1>{{title}}</h1><div>{{content}}</div><p style='margin-top:30px;color:#666'>PDF文档生成测试</p></body></html>",
+  "data": {
+    "title": "PDF 测试文档",
+    "content": "这是通过API测试工具生成的PDF文档，包含样式和格式。"
+  },
+  "format": "pdf"
+}`
+            },
+            'batch-render': {
+                endpoint: 'http://localhost:8000/v1/render-batch',
+                body: `{
+  "tasks": [
+    {
+      "template_name": "invoice.html",
+      "template_data": {
+        "invoice_number": "TEST-001",
+        "customer": "测试客户",
+        "amount": 999.00
+      },
+      "output_format": "pdf"
+    },
+    {
+      "template_name": "report.html",
+      "template_data": {
+        "title": "测试报告",
+        "content": "这是批处理测试的内容"
+      },
+      "output_format": "html"
+    }
+  ],
+  "max_concurrent": 2
+}`
+            },
+            'health-check': {
+                endpoint: 'http://localhost:8000/v1/monitoring/health',
+                body: '{}'
+            },
+            'active-batches': {
+                endpoint: 'http://localhost:8000/v1/render-batch/active',
+                body: '{}'
+            },
+            'batch-render': {
+                endpoint: 'http://localhost:8000/v1/render-batch',
+                body: `{
+  "tasks": [
+    {
+      "template_name": "invoice",
+      "template_data": {
+        "title": "发票",
+        "number": "TEST-001",
+        "customer": "测试客户",
+        "amount": "999.00",
+        "date": "2026-01-16"
+      },
+      "output_format": "html"
+    },
+    {
+      "template_name": "report",
+      "template_data": {
+        "title": "测试报告",
+        "content": "这是批处理测试的内容",
+        "author": "测试用户"
+      },
+      "output_format": "html"
+    }
+  ],
+  "max_concurrent": 2
+}`
+            }
+        };
+
+        // 加载测试用例
+        function loadTestCase(caseName) {
+            const testCase = testCases[caseName];
+            if (testCase) {
+                document.getElementById('apiEndpoint').value = testCase.endpoint;
+                document.getElementById('requestBody').value = testCase.body;
+                currentEndpoint = testCase.endpoint;
+            }
+        }
+
+        // 检查服务状态
+        async function checkServiceStatus() {
+            const indicator = document.getElementById('statusIndicator');
+            try {
+                console.log('正在检查服务状态...');
+                const response = await fetch('http://localhost:8000/v1/monitoring/health?v=' + Date.now(), {
+                    method: 'GET',
+                    signal: AbortSignal.timeout(5000),
+                    headers: {
+                        'Cache-Control': 'no-cache',
+                        'Pragma': 'no-cache'
+                    }
+                });
+
+                console.log('服务响应状态:', response.status);
+                const responseText = await response.text();
+                console.log('服务响应内容:', responseText);
+
+                if (response.ok) {
+                    try {
+                        const data = JSON.parse(responseText);
+                        if (data.status === 'healthy') {
+                            isServiceOnline = true;
+                            indicator.className = 'status-indicator status-online';
+                            indicator.innerHTML = '<span>●</span><span>服务在线 - 可以测试API</span>';
+                            console.log('服务状态检查成功：在线');
+                        } else {
+                            throw new Error('Service status not healthy');
+                        }
+                    } catch (parseError) {
+                        console.error('解析响应失败:', parseError);
+                        throw new Error('Invalid response format');
+                    }
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+            } catch (error) {
+                console.error('服务状态检查失败:', error);
+                isServiceOnline = false;
+                indicator.className = 'status-indicator status-offline';
+                indicator.innerHTML = '<span>●</span><span>服务离线 - 请启动后端服务</span>';
+                // 显示详细错误信息
+                indicator.innerHTML += `<br><small style="color: #ff6b6b; font-size: 0.8em;">错误: ${error.message}</small>`;
+            }
+        }
+
+        // 发送API请求
+        async function sendRequest() {
+            const endpoint = document.getElementById('apiEndpoint').value;
+            const requestBody = document.getElementById('requestBody').value.trim();
+
+            if (!isServiceOnline) {
+                showMessage('后端服务未运行，请先启动服务', 'error');
+                return;
+            }
+
+            // 显示加载状态
+            const sendBtn = document.getElementById('sendBtn');
+            const originalText = sendBtn.textContent;
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<div class="spinner"></div>发送请求中...';
+
+            const startTime = Date.now();
+
+            try {
+                let response;
+                const isGetRequest = endpoint.includes('/health') || endpoint.includes('/active') || endpoint.includes('/completed');
+                const requiresAuth = !isGetRequest && !endpoint.includes('/auth/'); // 注册和登录不需要认证，其他需要
+
+                if (isGetRequest) {
+                    response = await fetch(endpoint, {
+                        method: 'GET',
+                        signal: AbortSignal.timeout(10000)
+                    });
+                } else {
+                    let bodyData;
+                    try {
+                        bodyData = JSON.parse(requestBody);
+                    } catch (e) {
+                        throw new Error('请求体JSON格式错误: ' + e.message);
+                    }
+
+                    const headers = {
+                        'Content-Type': 'application/json',
+                    };
+
+                    // 如果需要认证且有令牌，添加Authorization头
+                    if (requiresAuth && localStorage.getItem('authToken')) {
+                        headers['Authorization'] = `Bearer ${localStorage.getItem('authToken')}`;
+                    }
+
+                    response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: headers,
+                        body: JSON.stringify(bodyData),
+                        signal: AbortSignal.timeout(30000)
+                    });
+                }
+
+                const endTime = Date.now();
+                const responseTime = endTime - startTime;
+
+                let responseData;
+                const contentType = response.headers.get('content-type');
+
+                if (contentType && contentType.includes('application/json')) {
+                    responseData = await response.json();
+                } else {
+                    responseData = await response.text();
+                }
+
+                displayResponse(response, responseData, responseTime);
+
+                if (response.ok) {
+                    showMessage(`✅ 请求成功 (${response.status})`, 'success');
+                } else {
+                    showMessage(`❌ 请求失败 (${response.status})`, 'error');
+                }
+
+            } catch (error) {
+                console.error('Request failed:', error);
+                if (error.name === 'AbortError') {
+                    showMessage('请求超时，请检查服务是否正常运行', 'error');
+                } else {
+                    showMessage(`请求失败: ${error.message}`, 'error');
+                }
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = originalText;
+            }
+        }
+
+        // 显示响应结果
+        function displayResponse(response, data, responseTime) {
+            const placeholder = document.getElementById('placeholder');
+            const responseContent = document.getElementById('responseContent');
+            const responseBody = document.getElementById('responseBody');
+            const responseTimeEl = document.getElementById('responseTime');
+            const responseStatus = document.getElementById('responseStatus');
+
+            // 更新响应信息
+            responseTimeEl.textContent = `响应时间: ${responseTime}ms`;
+            responseStatus.textContent = `状态: ${response.status} ${response.statusText}`;
+
+            // 格式化响应数据
+            let displayData;
+            if (typeof data === 'object') {
+                displayData = JSON.stringify(data, null, 2);
+            } else {
+                displayData = data;
+            }
+
+            responseBody.textContent = displayData;
+
+            // 显示响应内容
+            placeholder.style.display = 'none';
+            responseContent.style.display = 'block';
+            document.getElementById('responseActions').style.display = 'flex';
+        }
+
+        // 显示消息
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = `<div class="${type}-message">${text}</div>`;
+
+            // 3秒后自动清除
+            setTimeout(() => {
+                messageDiv.innerHTML = '';
+            }, 3000);
+        }
+
+        // 复制响应
+        function copyResponse() {
+            const responseBody = document.getElementById('responseBody').textContent;
+            navigator.clipboard.writeText(responseBody).then(() => {
+                showMessage('响应内容已复制到剪贴板', 'success');
+            });
+        }
+
+        // 格式化响应
+        function formatResponse() {
+            const responseBody = document.getElementById('responseBody');
+            try {
+                const data = JSON.parse(responseBody.textContent);
+                responseBody.textContent = JSON.stringify(data, null, 2);
+                showMessage('JSON已格式化', 'success');
+            } catch (e) {
+                showMessage('无法格式化：不是有效的JSON', 'error');
+            }
+        }
+
+        // 清空响应
+        function clearResponse() {
+            document.getElementById('responseContent').style.display = 'none';
+            document.getElementById('placeholder').style.display = 'block';
+            document.getElementById('responseActions').style.display = 'none';
+            document.getElementById('message').innerHTML = '';
+        }
+
+        // 登录功能
+        async function login() {
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value;
+
+            if (!email || !password) {
+                showAuthMessage('请输入邮箱和密码', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:8000/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        password: password
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    localStorage.setItem('authToken', data.access_token);
+                    showAuthMessage('登录成功！', 'success');
+                    updateAuthStatus();
+                } else {
+                    showAuthMessage(data.detail || '登录失败', 'error');
+                }
+            } catch (error) {
+                showAuthMessage('登录请求失败: ' + error.message, 'error');
+            }
+        }
+
+        // 注册功能
+        async function register() {
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value;
+            const fullName = document.getElementById('authFullName').value.trim();
+
+            if (!email || !password || !fullName) {
+                showAuthMessage('请填写所有必填字段', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:8000/v1/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        password: password,
+                        full_name: fullName
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAuthMessage('注册成功！请使用刚注册的账号登录。', 'success');
+                } else {
+                    showAuthMessage(data.detail || '注册失败', 'error');
+                }
+            } catch (error) {
+                showAuthMessage('注册请求失败: ' + error.message, 'error');
+            }
+        }
+
+        // 退出登录
+        function logout() {
+            localStorage.removeItem('authToken');
+            updateAuthStatus();
+            showAuthMessage('已退出登录', 'info');
+        }
+
+        // 显示认证消息
+        function showAuthMessage(text, type) {
+            const messageDiv = document.getElementById('authMessage');
+            const className = type === 'error' ? 'error-message' :
+                            type === 'success' ? 'success-message' :
+                            'info-message';
+            messageDiv.innerHTML = `<div class="${className}" style="margin: 0; font-size: 0.9em;">${text}</div>`;
+
+            setTimeout(() => {
+                messageDiv.innerHTML = '';
+            }, 5000);
+        }
+
+        // 使用默认账号登录
+        async function loginWithDefaultAccount() {
+            const defaultEmail = 'demo@example.com';
+            const defaultPassword = 'demo123';
+
+            showAuthMessage('正在使用默认账号登录...', 'info');
+
+            try {
+                // 首先尝试使用默认账号登录
+                const loginResponse = await fetch('http://localhost:8000/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: defaultEmail,
+                        password: defaultPassword
+                    })
+                });
+
+                if (loginResponse.ok) {
+                    const data = await loginResponse.json();
+                    localStorage.setItem('authToken', data.access_token);
+                    showAuthMessage('✅ 默认账号登录成功！', 'success');
+                    updateAuthStatus();
+                } else {
+                    // 如果登录失败，尝试注册默认账号
+                    showAuthMessage('正在创建默认账号...', 'info');
+
+                    const registerResponse = await fetch('http://localhost:8000/v1/auth/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            email: defaultEmail,
+                            password: defaultPassword,
+                            full_name: 'Demo User'
+                        })
+                    });
+
+                    if (registerResponse.ok) {
+                        // 注册成功后再次登录
+                        const loginResponse2 = await fetch('http://localhost:8000/v1/auth/login', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                email: defaultEmail,
+                                password: defaultPassword
+                            })
+                        });
+
+                        if (loginResponse2.ok) {
+                            const data = await loginResponse2.json();
+                            localStorage.setItem('authToken', data.access_token);
+                            showAuthMessage('✅ 默认账号创建并登录成功！', 'success');
+                            updateAuthStatus();
+                        } else {
+                            showAuthMessage('账号创建成功但登录失败，请手动登录', 'error');
+                        }
+                    } else {
+                        showAuthMessage('无法创建默认账号，请手动注册', 'error');
+                    }
+                }
+            } catch (error) {
+                showAuthMessage('默认账号登录失败: ' + error.message, 'error');
+            }
+        }
+
+        // 更新认证状态显示
+        function updateAuthStatus() {
+            const token = localStorage.getItem('authToken');
+            const authPanel = document.getElementById('authPanel');
+            const authStatus = document.getElementById('authStatus');
+            const logoutBtn = document.getElementById('logoutBtn');
+
+            if (token) {
+                authPanel.style.display = 'none';
+                authStatus.style.display = 'block';
+                logoutBtn.style.display = 'inline-block';
+            } else {
+                authPanel.style.display = 'block';
+                authStatus.style.display = 'none';
+                logoutBtn.style.display = 'none';
+            }
+        }
+
+        // 绑定事件
+        document.getElementById('sendBtn').addEventListener('click', sendRequest);
+        document.getElementById('loginBtn').addEventListener('click', login);
+        document.getElementById('registerBtn').addEventListener('click', register);
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', function() {
+            checkServiceStatus();
+            updateAuthStatus();
+            // 每30秒检查一次服务状态
+            setInterval(checkServiceStatus, 30000);
+        });
+    </script>
+</body>
+</html>

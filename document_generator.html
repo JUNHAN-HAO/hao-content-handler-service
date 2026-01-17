@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hao Content Handler - 文档生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.8em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header .subtitle {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+
+        .status-online {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+        }
+
+        .status-offline {
+            background: linear-gradient(135deg, #e53e3e, #c53030);
+            color: white;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+
+        .status-online {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+        }
+
+        .status-offline {
+            background: linear-gradient(135deg, #e53e3e, #c53030);
+            color: white;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .form-group textarea,
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group textarea {
+            min-height: 200px;
+            resize: vertical;
+        }
+
+        .form-group textarea:focus,
+        .form-group select:focus,
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .template-presets {
+            margin-bottom: 20px;
+        }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .preset-btn {
+            padding: 8px 12px;
+            background: #f8f9fa;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        .preset-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .preset-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .generate-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-panel {
+            position: relative;
+        }
+
+        .result-display {
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            min-height: 400px;
+            background: white;
+            position: relative;
+        }
+
+        .result-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #999;
+            font-size: 1.1em;
+        }
+
+        .result-content {
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .result-actions {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .download-btn {
+            background: #48bb78;
+            color: white;
+        }
+
+        .download-btn:hover {
+            background: #38a169;
+            transform: translateY(-1px);
+        }
+
+        .copy-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .copy-btn:hover {
+            background: #5a67d8;
+            transform: translateY(-1px);
+        }
+
+        .clear-btn {
+            background: #e53e3e;
+            color: white;
+        }
+
+        .clear-btn:hover {
+            background: #c53030;
+            transform: translateY(-1px);
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 15px;
+            color: #666;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #e53e3e;
+        }
+
+        .success-message {
+            background: #c6f6d5;
+            color: #22543d;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #48bb78;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255, 255, 255, 0.8);
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+        }
+
+        .footer a {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            margin: 0 15px;
+        }
+
+        .footer a:hover {
+            color: white;
+        }
+
+        /* Modal styles for PDF preview */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            position: relative;
+            background-color: white;
+            margin: 2% auto;
+            border-radius: 12px;
+            width: 95%;
+            max-width: 1200px;
+            max-height: 95vh;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            color: #333;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #666;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        .modal-body {
+            flex: 1;
+            padding: 0;
+            height: calc(95vh - 80px); /* 减去modal-header的高度 */
+            min-height: 600px;
+        }
+
+        .pdf-viewer {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 0 0 12px 12px;
+        }
+
+        .preview-btn {
+            background: #3182ce;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 0.9em;
+        }
+
+        .preview-btn:hover {
+            background: #2c5282;
+        }
+
+        .examples {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .examples h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .example-item {
+            margin-bottom: 10px;
+        }
+
+        .example-btn {
+            background: #e2e8f0;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-right: 8px;
+            margin-bottom: 5px;
+            transition: background 0.3s ease;
+        }
+
+        .example-btn:hover {
+            background: #cbd5e0;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .panel {
+                padding: 20px;
+            }
+
+            .preset-buttons {
+                grid-template-columns: 1fr;
+            }
+
+            .result-actions {
+                flex-direction: column;
+            }
+
+            .action-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 文档生成器</h1>
+            <div class="subtitle">输入模板和数据，实时生成 PDF、DOCX 或 HTML 文档</div>
+            <div style="margin-top: 15px; text-align: center;">
+                <div style="font-size: 0.8em; color: #666; margin-bottom: 10px;">
+                    默认账号: demo@example.com / demo123
+                </div>
+                <button class="action-btn clear-btn" onclick="loginWithDefaultAccount()" style="background: linear-gradient(135deg, #f6ad55, #ed8936); color: white; padding: 8px 16px; border-radius: 20px; font-size: 0.9em;">
+                    🚀 使用默认账号登录
+                </button>
+            </div>
+            <div class="status-indicator" id="statusIndicator">
+                <div class="spinner"></div>
+                <span>检查服务状态...</span>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="panel">
+                <h2>🎨 模板配置</h2>
+
+                <div class="form-group">
+                    <label for="template">模板内容 (HTML + Jinja2 语法)</label>
+                    <textarea id="template" placeholder="输入 HTML 模板，使用 {{variable}} 语法绑定数据..."><!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{{title}}</title>
+</head>
+<body>
+    <h1>{{title}}</h1>
+    <p>生成时间: {{date}}</p>
+    <p>公司名称: {{company}}</p>
+    <p>联系人: {{contact}}</p>
+    <p>项目描述: {{description}}</p>
+</body>
+</html></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="data">数据 (JSON 格式)</label>
+                    <textarea id="data" placeholder="输入 JSON 数据...">{
+  "title": "项目报价单",
+  "date": "2026年1月16日",
+  "company": "ABC科技有限公司",
+  "contact": "张经理",
+  "description": "企业级文档处理系统定制开发",
+  "show_details": true,
+  "items": [
+    {
+      "name": "系统开发",
+      "quantity": "1",
+      "price": "150,000",
+      "total": "150,000"
+    },
+    {
+      "name": "技术支持",
+      "quantity": "12",
+      "price": "8,000",
+      "total": "96,000"
+    },
+    {
+      "name": "培训服务",
+      "quantity": "1",
+      "price": "25,000",
+      "total": "25,000"
+    }
+  ],
+  "total_amount": "271,000"
+}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="format">输出格式</label>
+                    <select id="format">
+                        <option value="html">HTML - 网页格式</option>
+                        <option value="pdf" selected>PDF - 打印优化</option>
+                        <option value="docx">DOCX - Word文档</option>
+                    </select>
+                </div>
+
+                <button class="generate-btn" id="generateBtn">
+                    🚀 生成文档
+                </button>
+
+                <div class="examples">
+                    <h3>📝 快速示例</h3>
+                    <div class="example-item">
+                        <button class="example-btn" onclick="loadExample('invoice')">发票模板</button>
+                        <button class="example-btn" onclick="loadExample('report')">报告模板</button>
+                        <button class="example-btn" onclick="loadExample('contract')">合同模板</button>
+                        <button class="example-btn" onclick="loadExample('email')">邮件模板</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel result-panel">
+                <h2>📋 生成结果</h2>
+
+                <div id="message"></div>
+
+                <div class="result-display">
+                    <div class="result-placeholder" id="placeholder">
+                        <div>🎯 文档将在这里显示</div>
+                        <div style="font-size: 0.9em; margin-top: 10px; color: #888;">
+                            请在左侧输入模板和数据，然后点击生成按钮
+                        </div>
+                    </div>
+                    <div class="result-content" id="resultContent" style="display: none;"></div>
+                </div>
+
+                <div class="result-actions" id="resultActions" style="display: none;">
+                    <button class="action-btn download-btn" id="downloadBtn" onclick="downloadDocument()">
+                        📥 下载文档
+                    </button>
+                    <button class="action-btn copy-btn" id="copyBtn">
+                        📋 复制内容
+                    </button>
+                    <button class="action-btn clear-btn" onclick="clearResult()">
+                        🗑️ 清空结果
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div>
+                <a href="index.html">🏠 首页</a> |
+                <a href="demo_page.html">📖 功能演示</a> |
+                <a href="test_demo.html">🧪 系统测试</a>
+            </div>
+            <div style="margin-top: 15px; font-size: 0.9em;">
+                Hao Content Handler Service © 2026 | 实时文档生成体验
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for PDF preview -->
+    <div id="pdfModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>PDF 文档预览</h3>
+                <button class="close-btn" onclick="closePDFModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <iframe id="pdfViewer" class="pdf-viewer" src="" allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模板示例
+        const examples = {
+            invoice: {
+                template: `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>发票 - {{invoice_number}}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .invoice-header { border-bottom: 2px solid #333; padding-bottom: 20px; }
+        .invoice-details { margin-top: 30px; }
+        .total { font-size: 1.2em; font-weight: bold; margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f5f5f5; }
+    </style>
+</head>
+<body>
+    <div class="invoice-header">
+        <h1>发票</h1>
+        <p><strong>发票号码:</strong> {{invoice_number}}</p>
+        <p><strong>日期:</strong> {{date}}</p>
+        <p><strong>客户:</strong> {{customer}}</p>
+    </div>
+
+    <div class="invoice-details">
+        <table>
+            <tr>
+                <th>项目</th>
+                <th>数量</th>
+                <th>单价</th>
+                <th>金额</th>
+            </tr>
+            {% for item in items %}
+            <tr>
+                <td>{{item.name}}</td>
+                <td>{{item.quantity}}</td>
+                <td>¥{{item.price}}</td>
+                <td>¥{{item.amount}}</td>
+            </tr>
+            {% endfor %}
+        </table>
+
+        <div class="total">
+            <p>总金额: ¥{{total}}</p>
+        </div>
+    </div>
+</body>
+</html>`,
+                data: `{
+  "invoice_number": "INV-2026-001",
+  "date": "2026年1月16日",
+  "customer": "ABC科技有限公司",
+  "items": [
+    {
+      "name": "软件开发服务",
+      "quantity": "1",
+      "price": "50,000",
+      "amount": "50,000"
+    },
+    {
+      "name": "技术支持",
+      "quantity": "6",
+      "price": "5,000",
+      "amount": "30,000"
+    }
+  ],
+  "total": "80,000"
+}`
+            },
+
+            report: {
+                template: `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{{title}}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .header { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 10px; }
+        .summary { background: #ecf0f1; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 20px 0; }
+        .metric { text-align: center; padding: 15px; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .metric-value { font-size: 2em; font-weight: bold; color: #3498db; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>{{title}}</h1>
+        <p>报告周期: {{period}}</p>
+        <p>生成日期: {{generated_date}}</p>
+    </div>
+
+    <div class="summary">
+        <h2>执行摘要</h2>
+        <p>{{summary}}</p>
+    </div>
+
+    <div class="metrics">
+        {% for metric in metrics %}
+        <div class="metric">
+            <div class="metric-value">{{metric.value}}</div>
+            <div>{{metric.label}}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <h2>详细分析</h2>
+    {{content|safe}}
+</body>
+</html>`,
+                data: `{
+  "title": "2026年第一季度业务报告",
+  "period": "2026年1月-3月",
+  "generated_date": "2026年1月16日",
+  "summary": "本季度公司业绩稳步增长，各项指标均达到预期目标。",
+  "metrics": [
+    {
+      "value": "¥2.1M",
+      "label": "季度营收"
+    },
+    {
+      "value": "15%",
+      "label": "增长率"
+    },
+    {
+      "value": "98.5%",
+      "label": "客户满意度"
+    }
+  ],
+  "content": "<p>在第一季度，我们完成了多个重要项目，包括系统升级和客户拓展。团队表现出色，各项KPI均超额完成。</p><p>接下来一个季度，我们将继续加大技术投入，提升服务质量。</p>"
+}`
+            },
+
+            contract: {
+                template: `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{{contract_title}}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }
+        .contract-header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 20px; margin-bottom: 30px; }
+        .parties { margin: 30px 0; }
+        .party { margin-bottom: 20px; }
+        .terms { margin: 30px 0; }
+        .term { margin-bottom: 15px; }
+        .signatures { margin-top: 50px; display: flex; justify-content: space-between; }
+        .signature { width: 45%; }
+        .signature-line { border-top: 1px solid #333; margin-top: 40px; padding-top: 5px; }
+    </style>
+</head>
+<body>
+    <div class="contract-header">
+        <h1>{{contract_title}}</h1>
+        <p>合同编号: {{contract_number}}</p>
+        <p>签订日期: {{sign_date}}</p>
+    </div>
+
+    <div class="parties">
+        <h2>合同双方</h2>
+
+        <div class="party">
+            <h3>甲方 (服务提供方)</h3>
+            <p><strong>名称:</strong> {{party_a.name}}</p>
+            <p><strong>地址:</strong> {{party_a.address}}</p>
+            <p><strong>法定代表人:</strong> {{party_a.representative}}</p>
+        </div>
+
+        <div class="party">
+            <h3>乙方 (服务接收方)</h3>
+            <p><strong>名称:</strong> {{party_b.name}}</p>
+            <p><strong>地址:</strong> {{party_b.address}}</p>
+            <p><strong>法定代表人:</strong> {{party_b.representative}}</p>
+        </div>
+    </div>
+
+    <div class="terms">
+        <h2>合同条款</h2>
+
+        {% for term in terms %}
+        <div class="term">
+            <h3>{{term.title}}</h3>
+            <p>{{term.content}}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="signatures">
+        <div class="signature">
+            <p>甲方签字:</p>
+            <div class="signature-line">{{party_a.representative}}</div>
+            <p>日期: {{sign_date}}</p>
+        </div>
+
+        <div class="signature">
+            <p>乙方签字:</p>
+            <div class="signature-line">{{party_b.representative}}</div>
+            <p>日期: {{sign_date}}</p>
+        </div>
+    </div>
+</body>
+</html>`,
+                data: `{
+  "contract_title": "软件开发服务合同",
+  "contract_number": "CON-2026-001",
+  "sign_date": "2026年1月16日",
+  "party_a": {
+    "name": "ABC科技有限公司",
+    "address": "北京市朝阳区xxx路xxx号",
+    "representative": "张三"
+  },
+  "party_b": {
+    "name": "XYZ信息科技有限公司",
+    "address": "上海市浦东新区xxx路xxx号",
+    "representative": "李四"
+  },
+  "terms": [
+    {
+      "title": "1. 服务内容",
+      "content": "甲方为乙方提供企业级文档处理系统的定制开发服务，包括需求分析、系统设计、编码实现、测试部署等全流程服务。"
+    },
+    {
+      "title": "2. 服务期限",
+      "content": "自合同签订之日起3个月内完成全部开发工作。"
+    },
+    {
+      "title": "3. 费用及支付",
+      "content": "合同总金额人民币200,000元。乙方应按约定时间支付相应款项。"
+    }
+  ]
+}`
+            },
+
+            email: {
+                template: `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{{subject}}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+        .email-container { max-width: 600px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .email-header { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 30px; text-align: center; }
+        .email-body { padding: 30px; }
+        .greeting { font-size: 1.2em; margin-bottom: 20px; }
+        .content { line-height: 1.6; margin-bottom: 30px; }
+        .highlight-box { background: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 4px solid #667eea; margin: 20px 0; }
+        .button { display: inline-block; background: #667eea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 10px 0; }
+        .email-footer { background: #f8f9fa; padding: 20px; text-align: center; color: #666; border-top: 1px solid #e9ecef; }
+        .contact-info { margin-top: 15px; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+    <div class="email-container">
+        <div class="email-header">
+            <h1>{{subject}}</h1>
+        </div>
+
+        <div class="email-body">
+            <div class="greeting">
+                尊敬的{{recipient_name}}：
+            </div>
+
+            <div class="content">
+                {{body|safe}}
+
+                {% if important_note %}
+                <div class="highlight-box">
+                    <strong>重要提醒：</strong>{{important_note}}
+                </div>
+                {% endif %}
+
+                {% if action_required %}
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="{{action_url}}" class="button">{{action_text}}</a>
+                </div>
+                {% endif %}
+            </div>
+
+            <div style="margin-top: 30px;">
+                <p>此致</p>
+                <p>敬礼</p>
+                <p style="margin-top: 20px;">{{sender_name}}</p>
+                <p>{{sender_position}}</p>
+                <p>{{sender_company}}</p>
+            </div>
+        </div>
+
+        <div class="email-footer">
+            <p>此邮件由系统自动发送，请勿直接回复</p>
+            <div class="contact-info">
+                <p>联系我们: {{contact_email}} | {{contact_phone}}</p>
+                <p>{{company_website}}</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>`,
+                data: `{
+  "subject": "欢迎使用 Hao Content Handler Service",
+  "recipient_name": "尊敬的用户",
+  "body": "<p>感谢您选择我们的文档处理服务！</p><p>我们已经为您创建了专属账户，您现在可以开始使用我们的强大功能来生成和处理各种格式的文档。</p><p>我们的服务支持 PDF、DOCX 和 HTML 格式的文档生成，具有以下特色功能：</p><ul><li>模板化文档生成</li><li>批量处理能力</li><li>实时预览和下载</li><li>企业级安全保障</li></ul>",
+  "important_note": "您的账户将在7天后激活，请及时完成账户设置。",
+  "action_required": true,
+  "action_url": "https://hao-service.com/activate",
+  "action_text": "立即激活账户",
+  "sender_name": "Hao Service 团队",
+  "sender_position": "客户服务经理",
+  "sender_company": "ABC科技有限公司",
+  "contact_email": "support@hao-service.com",
+  "contact_phone": "400-888-8888",
+  "company_website": "https://hao-service.com"
+}`
+            }
+        };
+
+        // 加载示例
+        function loadExample(type) {
+            const example = examples[type];
+            if (example) {
+                document.getElementById('template').value = example.template;
+                document.getElementById('data').value = example.data;
+                document.getElementById('format').value = 'html'; // 默认HTML预览
+            }
+        }
+
+        // 生成文档 (演示版本 - 模拟API调用)
+        async function generateDocument() {
+            const template = document.getElementById('template').value.trim();
+            const dataText = document.getElementById('data').value.trim();
+            const format = document.getElementById('format').value;
+
+            if (!template) {
+                showMessage('请输入模板内容', 'error');
+                return;
+            }
+
+            if (!dataText) {
+                showMessage('请输入数据内容', 'error');
+                return;
+            }
+
+            let data;
+            try {
+                data = JSON.parse(dataText);
+            } catch (e) {
+                showMessage('数据格式错误，请输入有效的 JSON', 'error');
+                return;
+            }
+
+            // 显示加载状态
+            const generateBtn = document.getElementById('generateBtn');
+            const originalText = generateBtn.textContent;
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<div class="spinner"></div>生成中...';
+
+            // 模拟API调用延迟
+            await new Promise(resolve => setTimeout(resolve, 2000));
+
+            try {
+                // 模拟API响应
+                const mockResult = {
+                    document_id: `doc-${Date.now()}`,
+                    download_url: `#`,
+                    format: format,
+                    created_at: new Date().toISOString()
+                };
+
+                if (format === 'html') {
+                    // HTML 格式直接显示渲染结果
+                    showHTMLResult(template, data, mockResult);
+                } else {
+                    // PDF/DOCX 格式显示下载提示
+                    showDownloadResult(mockResult.download_url, format);
+                }
+
+                showMessage('文档生成成功！(演示模式)', 'success');
+
+            } catch (error) {
+                console.error('生成失败:', error);
+                showMessage(`生成失败: ${error.message}`, 'error');
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.textContent = originalText;
+            }
+        }
+
+        // 显示 HTML 结果
+        function showHTMLResult(template, data, mockResult) {
+            // 简单模拟模板渲染（实际项目中应调用后端API）
+            let renderedHtml = template;
+
+            // 替换简单变量
+            Object.keys(data).forEach(key => {
+                const value = data[key];
+                if (typeof value === 'string' || typeof value === 'number') {
+                    const regex = new RegExp(`{{${key}}}`, 'g');
+                    renderedHtml = renderedHtml.replace(regex, value);
+                }
+            });
+
+            // 处理条件渲染 {{#if}}
+            renderedHtml = renderedHtml.replace(/{{#if\s+(\w+)}}([\s\S]*?){{\/if}}/g, (match, condition, content) => {
+                return data[condition] ? content : '';
+            });
+
+            // 处理循环 {{#items}}
+            renderedHtml = renderedHtml.replace(/{{#(\w+)}}([\s\S]*?){{\/\1}}/g, (match, arrayName, content) => {
+                const array = data[arrayName];
+                if (Array.isArray(array)) {
+                    return array.map(item => {
+                        let itemContent = content;
+                        Object.keys(item).forEach(key => {
+                            const regex = new RegExp(`{{${key}}}`, 'g');
+                            itemContent = itemContent.replace(regex, item[key]);
+                        });
+                        return itemContent;
+                    }).join('');
+                }
+                return '';
+            });
+
+            const resultContent = document.getElementById('resultContent');
+            const placeholder = document.getElementById('placeholder');
+
+            resultContent.innerHTML = `
+                <h3>🎉 文档生成成功！(演示模式)</h3>
+                <p><strong>格式:</strong> HTML</p>
+                <p><strong>文档ID:</strong> ${mockResult.document_id}</p>
+                <p><strong>生成时间:</strong> ${new Date(mockResult.created_at).toLocaleString('zh-CN')}</p>
+                <hr>
+                <h4>📄 渲染结果预览:</h4>
+                <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 15px; margin: 15px 0; background: white; max-height: 300px; overflow-y: auto;">
+                    <iframe srcdoc="${escapeHtml(renderedHtml)}" style="width: 100%; height: 250px; border: none; border-radius: 4px;"></iframe>
+                </div>
+                <h4>📝 原始模板:</h4>
+                <pre style="background: #f8f9fa; padding: 15px; border-radius: 8px; font-size: 0.9em; overflow-x: auto; max-height: 150px; overflow-y: auto;">${escapeHtml(template)}</pre>
+                <h4>📊 输入数据:</h4>
+                <pre style="background: #f8f9fa; padding: 15px; border-radius: 8px; font-size: 0.9em; overflow-x: auto; max-height: 150px; overflow-y: auto;">${JSON.stringify(data, null, 2)}</pre>
+            `;
+
+            placeholder.style.display = 'none';
+            resultContent.style.display = 'block';
+            document.getElementById('resultActions').style.display = 'flex';
+            document.getElementById('downloadBtn').onclick = () => {
+                // 创建下载链接
+                const blob = new Blob([renderedHtml], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${mockResult.document_id}.html`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            };
+        }
+
+        // 显示真实API的PDF结果
+        function showRealPDFResult(result) {
+            const resultContent = document.getElementById('resultContent');
+            const placeholder = document.getElementById('placeholder');
+
+            resultContent.innerHTML = `
+                <h3>🎉 文档生成成功！</h3>
+                <p><strong>格式:</strong> PDF</p>
+                <p><strong>文档ID:</strong> ${result.document_id}</p>
+                <p><strong>文件大小:</strong> ${result.file_size || '未知'} bytes</p>
+                <p><strong>生成时间:</strong> ${new Date(result.created_at || new Date()).toLocaleString('zh-CN')}</p>
+                <div class="pdf-preview">
+                    <div style="text-align: center; padding: 40px;">
+                        <div style="font-size: 4em; margin-bottom: 20px;">📄</div>
+                        <h4>PDF 文档预览</h4>
+                        <p style="color: #666; margin: 20px 0;">
+                            PDF文档已生成完成。点击下方下载按钮获取文件。
+                        </p>
+                        <div class="pdf-notice">
+                            <strong>文件信息:</strong> ${result.filename || `${result.document_id}.pdf`}
+                            <br><br>
+                            <strong>预览功能:</strong> 点击下方预览按钮可在浏览器中查看PDF文档。
+                            <br><br>
+                            <strong>下载提示:</strong> 点击"下载文档"按钮将自动下载PDF文件到本地。
+                        </div>
+                        <button class="preview-btn" onclick="openPDFPreview('${result.download_url}', '${result.document_id}')">
+                            👁️ 预览PDF文档
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            placeholder.style.display = 'none';
+            resultContent.style.display = 'block';
+            document.getElementById('resultActions').style.display = 'flex';
+            document.getElementById('downloadBtn').onclick = () => downloadRealDocument(result);
+        }
+
+        // 显示下载结果
+        function showDownloadResult(downloadUrl, format, result) {
+            const resultContent = document.getElementById('resultContent');
+            const placeholder = document.getElementById('placeholder');
+
+            if (result) {
+                // 有真实API结果
+                resultContent.innerHTML = `
+                    <h3>🎉 文档生成成功！</h3>
+                    <p><strong>格式:</strong> ${format.toUpperCase()}</p>
+                    <p><strong>文档ID:</strong> ${result.document_id}</p>
+                    <p><strong>文件大小:</strong> ${result.file_size || '未知'} bytes</p>
+                    <p><strong>生成时间:</strong> ${new Date(result.created_at || new Date()).toLocaleString('zh-CN')}</p>
+                    <div style="text-align: center; margin: 30px 0;">
+                        <div style="font-size: 4em; margin-bottom: 20px;">
+                            ${format === 'docx' ? '📝' : '📄'}
+                        </div>
+                        <p style="color: #666; margin-bottom: 20px;">
+                            文档已生成完成，点击下方下载按钮获取文件
+                        </p>
+                        <div style="background: #e2e8f0; padding: 15px; border-radius: 8px; display: inline-block;">
+                            <strong>文件名:</strong> ${result.filename || `${result.document_id}.${format}`}
+                        </div>
+                    </div>
+                `;
+                document.getElementById('downloadBtn').onclick = () => downloadRealDocument(result);
+            } else {
+                // 演示模式
+                resultContent.innerHTML = `
+                    <h3>🎉 文档生成成功！(演示模式)</h3>
+                    <p><strong>格式:</strong> ${format.toUpperCase()}</p>
+                    <p><strong>状态:</strong> 文件已准备就绪</p>
+                    <div style="text-align: center; margin: 30px 0;">
+                        <div style="font-size: 4em; margin-bottom: 20px;">
+                            ${format === 'docx' ? '📝' : '📄'}
+                        </div>
+                        <p style="color: #666; margin-bottom: 20px;">
+                            在实际部署环境中，点击下方按钮将下载真实的 ${format.toUpperCase()} 文件
+                        </p>
+                        <div style="background: #e2e8f0; padding: 15px; border-radius: 8px; display: inline-block;">
+                            <strong>演示说明:</strong> 当前为前端演示模式，实际部署时会调用真实API生成文件
+                        </div>
+                    </div>
+                `;
+                document.getElementById('downloadBtn').onclick = () => {
+                    showMessage('演示模式：实际部署时将下载真实文件', 'success');
+                };
+            }
+
+            placeholder.style.display = 'none';
+            resultContent.style.display = 'block';
+            document.getElementById('resultActions').style.display = 'flex';
+        }
+
+
+
+        // 显示消息
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = `<div class="${type}-message">${text}</div>`;
+
+            // 3秒后自动清除
+            setTimeout(() => {
+                messageDiv.innerHTML = '';
+            }, 3000);
+        }
+
+        // 清空结果
+        function clearResult() {
+            document.getElementById('resultContent').style.display = 'none';
+            document.getElementById('placeholder').style.display = 'block';
+            document.getElementById('resultActions').style.display = 'none';
+            document.getElementById('message').innerHTML = '';
+        }
+
+        // HTML 转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 复制内容
+        document.getElementById('copyBtn').addEventListener('click', function() {
+            const resultContent = document.getElementById('resultContent').textContent;
+            navigator.clipboard.writeText(resultContent).then(() => {
+                showMessage('内容已复制到剪贴板', 'success');
+            });
+        });
+
+        // 绑定生成按钮
+        document.getElementById('generateBtn').addEventListener('click', generateDocument);
+
+        // 检查服务状态
+        let isServiceOnline = false;
+
+        async function checkServiceStatus() {
+            const indicator = document.getElementById('statusIndicator');
+            try {
+                console.log('正在检查服务状态...');
+                const response = await fetch('http://localhost:8000/v1/monitoring/health?v=' + Date.now(), {
+                    method: 'GET',
+                    signal: AbortSignal.timeout(5000),
+                    headers: {
+                        'Cache-Control': 'no-cache',
+                        'Pragma': 'no-cache'
+                    }
+                });
+
+                console.log('服务响应状态:', response.status);
+                const responseText = await response.text();
+                console.log('服务响应内容:', responseText);
+
+                if (response.ok) {
+                    try {
+                        const data = JSON.parse(responseText);
+                        if (data.status === 'healthy') {
+                            isServiceOnline = true;
+                            indicator.className = 'status-indicator status-online';
+                            indicator.innerHTML = '<span>●</span><span>服务在线 - 可以生成文档</span>';
+                            console.log('服务状态检查成功：在线');
+                        } else {
+                            throw new Error('Service status not healthy');
+                        }
+                    } catch (parseError) {
+                        console.error('解析响应失败:', parseError);
+                        throw new Error('Invalid response format');
+                    }
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+            } catch (error) {
+                console.error('服务状态检查失败:', error);
+                isServiceOnline = false;
+                indicator.className = 'status-indicator status-offline';
+                indicator.innerHTML = '<span>●</span><span>服务离线 - 请启动后端服务</span>';
+                // 显示详细错误信息
+                indicator.innerHTML += `<br><small style="color: #ff6b6b; font-size: 0.8em;">错误: ${error.message}</small>`;
+            }
+        }
+
+        // 修改生成文档函数以检测服务状态
+        async function generateDocument() {
+            const template = document.getElementById('template').value.trim();
+            const dataText = document.getElementById('data').value.trim();
+            const format = document.getElementById('format').value;
+
+            if (!isServiceOnline) {
+                showMessage('后端服务未运行，请先启动服务后再试！', 'error');
+                return;
+            }
+
+            if (!template) {
+                showMessage('请输入模板内容', 'error');
+                return;
+            }
+
+            if (!dataText) {
+                showMessage('请输入数据内容', 'error');
+                return;
+            }
+
+            let data;
+            try {
+                data = JSON.parse(dataText);
+            } catch (e) {
+                showMessage('数据格式错误，请输入有效的 JSON', 'error');
+                return;
+            }
+
+            // 显示加载状态
+            const generateBtn = document.getElementById('generateBtn');
+            const originalText = generateBtn.textContent;
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<div class="spinner"></div>生成中...';
+
+            try {
+                // 尝试调用真实API
+                const headers = {
+                    'Content-Type': 'application/json',
+                };
+
+                // 添加认证令牌（如果有的话）
+                const authToken = localStorage.getItem('authToken');
+                if (authToken) {
+                    headers['Authorization'] = `Bearer ${authToken}`;
+                }
+
+                const response = await fetch('http://localhost:8000/v1/render', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({
+                        template: template,
+                        data: data,
+                        format: format
+                    })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    console.log('API调用成功:', result);
+
+                    // 处理真实API响应
+                    if (format === 'html') {
+                        // HTML格式可以直接获取内容
+                        const downloadResponse = await fetch(`http://localhost:8000${result.download_url}`);
+                        if (downloadResponse.ok) {
+                            const htmlContent = await downloadResponse.text();
+                            showRealHTMLResult(htmlContent, result);
+                        } else {
+                            showDownloadResult(result.download_url, format, result);
+                        }
+                    } else if (format === 'pdf') {
+                        // PDF格式显示预览界面
+                        showRealPDFResult(result);
+                    } else {
+                        // 其他格式显示下载提示
+                        showDownloadResult(result.download_url, format, result);
+                    }
+
+                    showMessage('文档生成成功！', 'success');
+                } else {
+                    const errorData = await response.json().catch(() => ({ detail: '未知错误' }));
+                    console.error('API调用失败:', errorData);
+                    throw new Error(errorData.detail || `HTTP ${response.status}`);
+                }
+
+            } catch (apiError) {
+                console.warn('API调用失败，使用演示模式:', apiError.message);
+
+                // API调用失败，回退到演示模式
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                try {
+                    const mockResult = {
+                        document_id: `demo-${Date.now()}`,
+                        download_url: `#`,
+                        format: format,
+                        created_at: new Date().toISOString()
+                    };
+
+                    if (format === 'html') {
+                        showHTMLResult(template, data, mockResult);
+                    } else {
+                        showDownloadResult(mockResult.download_url, format);
+                    }
+
+                    showMessage('文档生成成功！(演示模式)', 'success');
+
+                } catch (demoError) {
+                    console.error('演示模式也失败:', demoError);
+                    showMessage(`生成失败: ${apiError.message}`, 'error');
+                }
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.textContent = originalText;
+            }
+        }
+
+        // 显示真实API的HTML结果
+        function showRealHTMLResult(htmlContent, result) {
+            const resultContent = document.getElementById('resultContent');
+            const placeholder = document.getElementById('placeholder');
+
+            resultContent.innerHTML = `
+                <h3>🎉 文档生成成功！</h3>
+                <p><strong>格式:</strong> HTML</p>
+                <p><strong>文档ID:</strong> ${result.document_id}</p>
+                <p><strong>文件大小:</strong> ${result.file_size} bytes</p>
+                <p><strong>生成时间:</strong> ${new Date(result.created_at || new Date()).toLocaleString('zh-CN')}</p>
+                <hr>
+                <h4>📄 渲染结果预览:</h4>
+                <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 15px; margin: 15px 0; background: white; max-height: 300px; overflow-y: auto;">
+                    <iframe srcdoc="${escapeHtml(htmlContent)}" style="width: 100%; height: 250px; border: none; border-radius: 4px;"></iframe>
+                </div>
+            `;
+
+            placeholder.style.display = 'none';
+            resultContent.style.display = 'block';
+            document.getElementById('resultActions').style.display = 'flex';
+            document.getElementById('downloadBtn').onclick = () => {
+                // 创建下载链接
+                const blob = new Blob([htmlContent], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${result.document_id}.html`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            };
+        }
+
+        // 下载真实API文档
+        async function downloadRealDocument(result) {
+            try {
+                showMessage('正在下载文档...', 'info');
+
+                // 构建下载URL
+                const downloadUrl = result.download_url.startsWith('http')
+                    ? result.download_url
+                    : `http://localhost:8000${result.download_url}`;
+
+                // 获取认证令牌
+                const authToken = localStorage.getItem('authToken');
+                const headers = {};
+                if (authToken) {
+                    headers['Authorization'] = `Bearer ${authToken}`;
+                }
+
+                // 下载文件
+                const response = await fetch(downloadUrl, {
+                    method: 'GET',
+                    headers: headers
+                });
+
+                if (!response.ok) {
+                    throw new Error(`下载失败: ${response.status}`);
+                }
+
+                // 获取文件内容
+                const blob = await response.blob();
+
+                // 创建下载链接
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = result.filename || `${result.document_id}.${result.format}`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showMessage('✅ 文档下载成功！', 'success');
+
+            } catch (error) {
+                console.error('下载失败:', error);
+                showMessage(`❌ 下载失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 下载文档
+        function downloadDocument() {
+            if (!isServiceOnline) {
+                showMessage('⚠️ 后端服务未运行，无法下载真实文档。请先启动后端服务：./start_backend.sh start', 'error');
+                return;
+            }
+
+            const format = document.getElementById('format').value;
+            const resultContent = document.getElementById('resultContent');
+
+            if (resultContent.innerHTML.includes('演示模式')) {
+                // 演示模式下的下载提示
+                if (format === 'html') {
+                    showMessage('✅ HTML文档已下载到本地', 'success');
+                } else {
+                    showMessage(`📝 演示模式：${format.toUpperCase()} 文档将在实际部署时自动下载`, 'info');
+                }
+            } else {
+                // 真实API模式下的下载
+                try {
+                    // 触发真实的下载逻辑
+                    const downloadBtn = document.getElementById('downloadBtn');
+                    const originalOnclick = downloadBtn.onclick;
+
+                    if (originalOnclick) {
+                        originalOnclick();
+                        showMessage('✅ 文档下载已启动', 'success');
+                    } else {
+                        showMessage('❌ 下载功能不可用', 'error');
+                    }
+                } catch (error) {
+                    showMessage('❌ 下载失败: ' + error.message, 'error');
+                }
+            }
+        }
+
+        // 使用默认账号登录
+        async function loginWithDefaultAccount() {
+            const defaultEmail = 'demo@example.com';
+            const defaultPassword = 'demo123';
+
+            // 检查是否已经登录
+            const existingToken = localStorage.getItem('authToken');
+            if (existingToken) {
+                try {
+                    // 验证现有令牌是否仍然有效
+                    const verifyResponse = await fetch('http://localhost:8000/v1/monitoring/health', {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': `Bearer ${existingToken}`
+                        }
+                    });
+
+                    if (verifyResponse.ok) {
+                        showMessage('ℹ️ 您已经使用默认账号登录了，无需重复登录', 'info');
+                        return;
+                    } else {
+                        // 令牌无效，清除它
+                        localStorage.removeItem('authToken');
+                    }
+                } catch (error) {
+                    // 验证失败，清除令牌
+                    localStorage.removeItem('authToken');
+                }
+            }
+
+            showMessage('🔄 正在连接到默认账号...', 'info');
+
+            try {
+                // 首先尝试使用默认账号登录
+                const loginResponse = await fetch('http://localhost:8000/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: defaultEmail,
+                        password: defaultPassword
+                    })
+                });
+
+                if (loginResponse.ok) {
+                    const data = await loginResponse.json();
+                    localStorage.setItem('authToken', data.access_token);
+                    showMessage('✅ 默认账号登录成功！现在可以生成文档了', 'success');
+                } else if (loginResponse.status === 401) {
+                    // 登录失败，尝试注册默认账号
+                    showMessage('🔄 正在创建默认账号...', 'info');
+
+                    const registerResponse = await fetch('http://localhost:8000/v1/auth/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            email: defaultEmail,
+                            password: defaultPassword,
+                            full_name: 'Demo User'
+                        })
+                    });
+
+                    if (registerResponse.ok) {
+                        // 注册成功后再次登录
+                        const loginResponse2 = await fetch('http://localhost:8000/v1/auth/login', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                email: defaultEmail,
+                                password: defaultPassword
+                            })
+                        });
+
+                        if (loginResponse2.ok) {
+                            const data = await loginResponse2.json();
+                            localStorage.setItem('authToken', data.access_token);
+                            showMessage('✅ 默认账号创建并登录成功！现在可以生成文档了', 'success');
+                        } else {
+                            showMessage('❌ 账号创建成功但自动登录失败，请手动刷新页面后重试', 'error');
+                        }
+                    } else if (registerResponse.status === 400) {
+                        // 注册失败，可能账号已存在或其他问题
+                        const registerData = await registerResponse.json().catch(() => ({}));
+                        if (registerData.detail && registerData.detail.includes('already exists')) {
+                            showMessage('❌ 默认账号已存在但无法登录，请联系管理员', 'error');
+                        } else {
+                            showMessage('❌ 无法创建默认账号: ' + (registerData.detail || '未知错误'), 'error');
+                        }
+                    } else {
+                        showMessage('❌ 无法创建默认账号，请稍后重试或联系管理员', 'error');
+                    }
+                } else {
+                    // 其他登录错误
+                    const loginData = await loginResponse.json().catch(() => ({}));
+                    showMessage('❌ 登录失败: ' + (loginData.detail || `HTTP ${loginResponse.status}`), 'error');
+                }
+            } catch (error) {
+                showMessage('❌ 网络连接失败，无法连接到服务器: ' + error.message, 'error');
+            }
+        }
+
+        // 打开PDF预览模态框
+        async function openPDFPreview(downloadUrl, documentId) {
+            const modal = document.getElementById('pdfModal');
+            const pdfViewer = document.getElementById('pdfViewer');
+
+            try {
+                showMessage('正在加载PDF预览...', 'info');
+
+                // 构建PDF下载URL
+                const pdfUrl = downloadUrl.startsWith('http')
+                    ? downloadUrl
+                    : `http://localhost:8000${downloadUrl}`;
+
+                // 获取认证令牌
+                const authToken = localStorage.getItem('authToken');
+
+                if (authToken) {
+                    // 如果有认证令牌，先下载PDF然后用blob URL显示
+                    const headers = { 'Authorization': `Bearer ${authToken}` };
+                    const response = await fetch(pdfUrl, { method: 'GET', headers });
+
+                    if (!response.ok) {
+                        throw new Error(`PDF加载失败: ${response.status}`);
+                    }
+
+                    const blob = await response.blob();
+                    const blobUrl = URL.createObjectURL(blob);
+                    pdfViewer.src = blobUrl;
+                } else {
+                    // 如果没有认证令牌，直接使用URL（可能需要公开访问）
+                    pdfViewer.src = pdfUrl;
+                }
+
+                // 显示模态框
+                modal.style.display = 'block';
+
+                showMessage('PDF预览已加载', 'success');
+            } catch (error) {
+                console.error('PDF预览加载失败:', error);
+                showMessage(`PDF预览加载失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 关闭PDF预览模态框
+        function closePDFModal() {
+            const modal = document.getElementById('pdfModal');
+            const pdfViewer = document.getElementById('pdfViewer');
+
+            // 隐藏模态框
+            modal.style.display = 'none';
+
+            // 清空PDF查看器
+            pdfViewer.src = '';
+
+            showMessage('PDF预览已关闭', 'info');
+        }
+
+        // 点击模态框背景关闭
+        document.getElementById('pdfModal').addEventListener('click', function(event) {
+            if (event.target === this) {
+                closePDFModal();
+            }
+        });
+
+        // 页面加载完成提示
+        document.addEventListener('DOMContentLoaded', function() {
+            checkServiceStatus();
+            // 每30秒检查一次服务状态
+            setInterval(checkServiceStatus, 30000);
+            showMessage('欢迎使用文档生成器！请在左侧输入模板和数据。', 'success');
+        });
+    </script>
+</body>
+</html>

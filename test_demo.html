@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Test Page</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+    </style>
+</head>
+<body>
+    <h1>Hao Content Handler Service - 演示测试</h1>
+
+    <div id="test-results">
+        <p>正在运行测试...</p>
+    </div>
+
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:8000">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/marked@4.3.0/lib/marked.umd.min.js">
+
+    <script>
+        // 确保 marked 已加载
+        if (typeof marked === 'undefined') {
+            console.warn('Marked.js 未加载，某些功能可能不可用');
+        }
+
+        async function runTests() {
+            const results = document.getElementById('test-results');
+            let testCount = 0;
+            let passCount = 0;
+
+            function log(message, type = 'info') {
+                const div = document.createElement('div');
+                div.className = type;
+                div.textContent = message;
+                results.appendChild(div);
+            }
+
+            // 测试1: 检查Markdown文件是否可访问
+            testCount++;
+            try {
+                const response = await fetch('./demo_guide.md');
+                if (response.ok) {
+                    const content = await response.text();
+                    if (content.includes('# 📄 Hao Content Handler Service')) {
+                        log(`✅ 测试 ${testCount}: Markdown文件访问成功`, 'success');
+                        passCount++;
+                    } else {
+                        log(`❌ 测试 ${testCount}: Markdown内容不正确 - 未找到期望标题`, 'error');
+                    }
+                } else {
+                    log(`❌ 测试 ${testCount}: Markdown文件访问失败 (${response.status})`, 'error');
+                }
+            } catch (error) {
+                log(`❌ 测试 ${testCount}: Markdown文件访问错误 - ${error.message}`, 'error');
+            }
+
+            // 测试2: 检查HTML演示页面是否可访问
+            testCount++;
+            try {
+                const response = await fetch('./demo_page.html');
+                if (response.ok) {
+                    const content = await response.text();
+                    if (content.includes('Hao Content Handler Service') && content.includes('功能演示指南')) {
+                        log(`✅ 测试 ${testCount}: HTML演示页面访问成功`, 'success');
+                        passCount++;
+                    } else {
+                        log(`❌ 测试 ${testCount}: HTML演示页面内容不正确`, 'error');
+                    }
+                } else {
+                    log(`❌ 测试 ${testCount}: HTML演示页面访问失败 (${response.status})`, 'error');
+                }
+            } catch (error) {
+                log(`❌ 测试 ${testCount}: HTML演示页面访问错误 - ${error.message}`, 'error');
+            }
+
+            // 测试3: 检查marked.js库是否可加载
+            testCount++;
+            try {
+                if (typeof marked !== 'undefined') {
+                    log(`✅ 测试 ${testCount}: Marked.js库已加载`, 'success');
+                    passCount++;
+                } else {
+                    // 动态加载测试
+                    const script = document.createElement('script');
+                    script.src = 'https://cdn.jsdelivr.net/npm/marked@4.3.0/lib/marked.umd.min.js';
+                    document.head.appendChild(script);
+
+                    await new Promise((resolve, reject) => {
+                        script.onload = () => {
+                            log(`✅ 测试 ${testCount}: Marked.js库加载成功`, 'success');
+                            passCount++;
+                            resolve();
+                        };
+                        script.onerror = () => {
+                            log(`❌ 测试 ${testCount}: Marked.js库加载失败`, 'error');
+                            reject();
+                        };
+                        setTimeout(() => reject(new Error('Timeout')), 5000);
+                    });
+                }
+            } catch (error) {
+                log(`❌ 测试 ${testCount}: Marked.js库测试失败 - ${error.message}`, 'error');
+            }
+
+            // 测试4: 测试Markdown渲染
+            testCount++;
+            try {
+                if (typeof marked !== 'undefined') {
+                    const testMarkdown = '# 测试标题\n\n这是一个**粗体**文本。';
+                    let html;
+
+                    // 尝试不同的API方式
+                    if (typeof marked.parse === 'function') {
+                        html = marked.parse(testMarkdown);
+                    } else if (typeof marked === 'function') {
+                        html = marked(testMarkdown);
+                    } else {
+                        throw new Error('Marked.js API不可用');
+                    }
+
+                    console.log('测试Markdown渲染结果:', html);
+
+                    if (html.includes('<h1') && html.includes('测试标题') &&
+                        (html.includes('<strong>粗体</strong>') || html.includes('<b>粗体</b>') || html.includes('<strong>粗体</strong>'))) {
+                        log(`✅ 测试 ${testCount}: Markdown渲染正常`, 'success');
+                        passCount++;
+                    } else {
+                        log(`❌ 测试 ${testCount}: Markdown渲染结果不正确 - 生成的HTML: ${html.substring(0, 100)}...`, 'error');
+                    }
+                } else {
+                    log(`❌ 测试 ${testCount}: Marked.js不可用，跳过渲染测试`, 'error');
+                }
+            } catch (error) {
+                log(`❌ 测试 ${testCount}: Markdown渲染测试失败 - ${error.message}`, 'error');
+            }
+
+            // 测试结果汇总
+            const summary = document.createElement('div');
+            summary.innerHTML = `<hr><h2>测试结果汇总</h2><p>总测试: ${testCount}</p><p>通过: ${passCount}</p><p>失败: ${testCount - passCount}</p>`;
+
+            if (passCount === testCount) {
+                summary.innerHTML += '<p class="success">🎉 所有测试通过！演示系统运行正常。</p>';
+            } else {
+                summary.innerHTML += '<p class="error">⚠️ 部分测试失败，请检查配置。</p>';
+            }
+
+            results.appendChild(summary);
+        }
+
+        // 页面加载后运行测试
+        document.addEventListener('DOMContentLoaded', runTests);
+    </script>
+</body>
+</html>
